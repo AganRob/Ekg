@@ -2,324 +2,497 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src https://generativelanguage.googleapis.com;">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src https://generativelanguage.googleapis.com https://*.workers.dev;">
 <meta name="referrer" content="no-referrer">
-<title>EKG-Live-Analyse (ohne Speicherung)</title>
+<meta name="theme-color" content="#0f766e">
+<title>EKG-Analyse</title>
 <style>
-:root{--bg:#0f1419;--card:#1a212b;--line:#2b3542;--txt:#e8edf2;--mut:#93a0ae;--acc:#35d07f;--warn:#f5b53d;--bad:#ff5d5d}
-*{box-sizing:border-box}
-body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
-header{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-h1{font-size:18px;margin:0}
-.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:#16372a;color:var(--acc);border:1px solid #1f5a40}
-main{max-width:1100px;margin:0 auto;padding:14px;display:grid;gap:14px;grid-template-columns:1fr}
-@media(min-width:900px){main{grid-template-columns:1fr 1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
-.card h2{font-size:15px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
-label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
-input,select,textarea{width:100%;background:#0f1419;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit}
-button{background:var(--acc);color:#04210f;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
-button.sec{background:#2b3542;color:var(--txt)}
-button.dan{background:#3b1d1d;color:#ffb3b3}
+:root{
+  --bg:#f3f6f8;--card:#fff;--line:#e2e8ee;--txt:#14202b;--mut:#5d6b7a;--acc:#0f9d78;--acc2:#0b7d60;--accbg:#e4f6ef;
+  --warnbg:#fff6e0;--warntx:#7a5400;--badbg:#fde8e8;--badtx:#a12020;--okbg:#e4f6ef;--oktx:#0b6b50;--midbg:#fff1d6;--midtx:#8a5a00;
+  --inp:#f7f9fb;--shadow:0 1px 2px rgba(15,30,45,.06),0 6px 20px rgba(15,30,45,.06)
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0d1217;--card:#161d25;--line:#273240;--txt:#e8eef4;--mut:#93a1b0;--acc:#35d39d;--acc2:#2bb98a;--accbg:#12332a;
+  --warnbg:#2a2210;--warntx:#f0d48a;--badbg:#3a1a1a;--badtx:#ffb4b4;--okbg:#12332a;--oktx:#7ce6bf;--midbg:#33290f;--midtx:#f5c76a;
+  --inp:#0f151b;--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+header{padding:calc(18px + env(safe-area-inset-top)) 18px 22px;background:linear-gradient(135deg,#0f766e,#0f9d78);color:#fff}
+header .in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+header svg{flex:none}
+h1{font-size:20px;margin:0;line-height:1.2}
+header p{margin:2px 0 0;font-size:13px;opacity:.9}
+main{max-width:760px;margin:-12px auto 0;padding:0 14px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.card h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:10px}
+.num{width:26px;height:26px;border-radius:50%;background:var(--accbg);color:var(--acc2);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weight:600}
+input,select,textarea{width:100%;background:var(--inp);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;background:var(--acc);color:#fff;transition:transform .08s,opacity .15s}
+button:active{transform:scale(.97)}
+button.sec{background:var(--accbg);color:var(--acc2)}
+button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line)}
 button:disabled{opacity:.45;cursor:not-allowed}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.stage{position:relative;background:#000;border-radius:8px;overflow:hidden;min-height:180px;display:flex;align-items:center;justify-content:center}
-.stage video,.stage img,.stage canvas{max-width:100%;max-height:60vh;display:block}
-.hint{color:var(--mut);font-size:12.5px}
-.warn{background:#2b2210;border:1px solid #5a4516;color:#f7d78a;border-radius:8px;padding:10px;font-size:13px}
-.big{display:flex;gap:10px;flex-wrap:wrap}
-.kpi{flex:1 1 120px;background:#0f1419;border:1px solid var(--line);border-radius:10px;padding:10px}
-.kpi b{display:block;font-size:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>button{flex:1 1 140px}
+.hint{color:var(--mut);font-size:13px;margin:8px 0 0}
+.note{background:var(--warnbg);color:var(--warntx);border-radius:12px;padding:11px 13px;font-size:13.5px}
+.stage{margin-top:12px;border-radius:14px;overflow:hidden;background:var(--inp);border:1px dashed var(--line);min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut)}
+.stage{position:relative}
+.camui{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:12px;padding:30px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.camui button.rec{white-space:nowrap;background:#e5484d;color:#fff;padding:13px 22px;border-radius:999px;font-size:16px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.camui button.rec.on{background:#fff;color:#e5484d}
+.camui .rt{color:#fff;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%;padding:4px}
+.thumbs img{width:100%;max-height:130px;object-fit:cover;border-radius:8px}
+.anns{display:grid;gap:10px}
+.ann .cap{background:#000;color:#fff;font-size:12px;padding:4px 10px}
+.leg .tag{font-size:11px;color:var(--mut);display:block}
+.stage img,.stage video{display:block;width:100%;height:auto;max-height:55vh;object-fit:contain}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--mut);font-size:14px;font-weight:600;padding:6px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:10}
+.bar .in{max-width:760px;margin:0 auto}
+#analyze{width:100%;padding:15px;font-size:17px;border-radius:14px}
+#msg{font-size:13px;color:var(--mut);min-height:18px;margin-bottom:6px;text-align:center}
+#msg.err{color:var(--badtx)}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes s{to{transform:rotate(360deg)}}
+.urg{padding:13px 14px;border-radius:14px;font-weight:600;margin-bottom:14px}
+.urg small{display:block;font-weight:400;opacity:.9;margin-top:2px}
+.urg.niedrig{background:var(--okbg);color:var(--oktx)}
+.urg.mittel{background:var(--midbg);color:var(--midtx)}
+.urg.hoch{background:var(--badbg);color:var(--badtx)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin:14px 0}
+.kpi{background:var(--inp);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kpi b{display:block;font-size:19px;line-height:1.25;overflow-wrap:break-word;hyphens:auto}
+.kpi.wide{grid-column:1/-1}
 .kpi span{font-size:12px;color:var(--mut)}
-.urg{padding:10px;border-radius:8px;font-weight:600;margin-bottom:10px}
-.urg.niedrig{background:#12321f;color:var(--acc)}
-.urg.mittel{background:#3a2e0e;color:var(--warn)}
-.urg.hoch{background:#3d1717;color:var(--bad)}
-.bar{height:8px;background:#0f1419;border-radius:4px;overflow:hidden;margin-top:3px}
-.bar i{display:block;height:100%;background:var(--acc)}
-ul{margin:4px 0 10px;padding-left:20px}
-.dx{margin:8px 0}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut);margin-right:6px}
-.dot.on{background:var(--bad);animation:p 1s infinite}
-@keyframes p{50%{opacity:.3}}
-.full{grid-column:1/-1}
-details summary{cursor:pointer;color:var(--mut)}
+h3{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:20px 0 8px}
+.ann{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#000}
+.ann canvas{display:block;width:100%;height:auto}
+.leg{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.leg li{display:flex;gap:10px;align-items:flex-start;background:var(--inp);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.leg li.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+.leg .dot{flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ul.list{margin:0;padding-left:20px}
+ul.list li{margin:3px 0}
+.dx{margin:12px 0}
+.dx .t{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.meter{height:8px;background:var(--inp);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:5px 0}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--acc2),var(--acc));border-radius:6px}
+.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--inp),var(--line),var(--inp));background-size:200% 100%;animation:sk 1.2s infinite;margin:10px 0}
+@keyframes sk{to{background-position:-200% 0}}
+.empty{color:var(--mut);text-align:center;padding:14px 0}
+.foot{text-align:center;padding:6px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>🫀 EKG-Live-Analyse</h1>
-  <span class="pill">Keine Speicherung · alles nur im Arbeitsspeicher</span>
-</header>
+<header><div class="in">
+  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>
+  <div><h1>EKG-Analyse</h1><p>KI-Auswertung · nichts wird gespeichert</p></div>
+</div></header>
+
 <main>
-  <section class="card full">
-    <div class="warn"><b>Kein Medizinprodukt.</b> Die KI-Auswertung ersetzt keine ärztliche Beurteilung und kann irren. Bei Brustschmerz, Atemnot, Ohnmacht oder starkem Herzrasen sofort <b>112</b> rufen – nicht auf diese Seite verlassen.</div>
+  
+
+  <section class="card" id="accessCard">
+    <h2><span class="num">1</span>Zugang</h2>
+    <div id="codeMode" hidden>
+      <label for="code">Zugangscode</label>
+      <input id="code" autocomplete="off" autocapitalize="characters" placeholder="XXXXX-XXXXX">
+      <div class="row" style="margin-top:10px"><button id="codeBtn" class="sec">Code prüfen</button></div>
+      <p class="hint" id="left">Noch kein Code geprüft.</p>
+    </div>
+    <div id="keyMode" hidden>
+      <label for="key">Gemini-API-Key (bleibt nur im Speicher)</label>
+      <input id="key" type="password" autocomplete="off" placeholder="AIza…">
+      <label for="model">Modell</label>
+      <input id="model" value="gemini-3.5-flash-lite" autocomplete="off">
+    </div>
+    <p class="hint">Das Bild geht zur Auswertung an Google (Gemini). Nutze nur EKGs ohne Namen oder Geburtsdatum im Bild.</p>
   </section>
 
   <section class="card">
-    <h2>1 · Verbindung</h2>
-    <label for="key">Gemini-API-Key (bleibt nur im Speicher, wird nirgends abgelegt)</label>
-    <input id="key" type="password" autocomplete="off" placeholder="AIza…">
-    <label for="model">Modell</label>
-    <input id="model" value="gemini-3.5-flash-lite" autocomplete="off">
-    <p class="hint">Daten gehen direkt vom Browser an Google. Tipp: Nutze einen API-Key mit aktivierter Abrechnung (bezahlte Stufe) – dort werden Eingaben laut Google nicht zum Modelltraining verwendet; bei der kostenlosen Stufe kann das anders sein. Nutze nur anonymisierte EKGs (ohne Namen/Geburtsdatum im Bild).</p>
-    <label for="speed">Papiervorschub / Skalierung des Ausdrucks</label>
+    <h2><span class="num">2</span>EKG hinzufügen</h2>
+    <div class="row"><button id="camBtn">🎥 Kamera starten (Aufnahme)</button></div>
+    <div class="row" style="margin-top:10px">
+      <button id="shotBtn" class="sec">📷 Foto</button>
+      <button id="fileBtn" class="sec">🖼️ Bild wählen</button>
+      <button id="vidBtn" class="sec">📹 Video (Systemkamera)</button>
+    </div>
+    <input type="file" id="shot" accept="image/*" capture="environment" hidden>
+    <input type="file" id="file" accept="image/*" hidden>
+    <input type="file" id="vid2" accept="video/*" capture="environment" hidden>
+    <div class="stage" id="stage"><span>Noch kein EKG ausgewählt.<br><small>Kamera starten, „Aufnahme" drücken und langsam am Streifen entlangfahren. Danach „Stopp".</small></span></div>
+    <details>
+      <summary>Weitere Optionen</summary>
+      <div class="row" style="margin-top:6px"><button id="csvBtn" class="ghost">Messwerte (CSV) einfügen</button></div>
+      <div id="csvBox" hidden>
+        <label for="csv">Rohsignal (Zahlen, getrennt durch Komma, Leerzeichen oder Zeilen)</label>
+        <textarea id="csv" rows="4"></textarea>
+        <label for="fs">Abtastrate (Hz)</label>
+        <input id="fs" type="number" value="250" min="25" max="2000">
+        <div class="row" style="margin-top:10px"><button id="csvGo" class="sec">Signal darstellen</button></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span>Angaben zur Person</h2>
+    <label for="ctx">Alter, Vorerkrankungen, Medikamente, Beschwerden</label>
+    <textarea id="ctx" rows="3" placeholder="z. B. 58 Jahre, Bluthochdruck, nimmt Metoprolol, Druck auf der Brust seit 20 min"></textarea>
+    <p class="hint">Bitte keine Namen, Geburtsdaten oder Patientennummern eintragen.</p>
+    <label for="speed">Papiervorschub / Skalierung</label>
     <select id="speed"><option value="25 mm/s, 10 mm/mV">25 mm/s, 10 mm/mV (Standard)</option><option value="50 mm/s, 10 mm/mV">50 mm/s, 10 mm/mV</option><option value="unbekannt">unbekannt</option></select>
-    <label for="ctx">Optionaler Kontext (Alter, Symptome, Medikamente)</label>
-    <textarea id="ctx" rows="2" placeholder="z. B. 58 J., Druck auf der Brust seit 20 min"></textarea>
   </section>
 
-  <section class="card">
-    <h2>2 · EKG-Quelle</h2>
-    <div class="stage" id="stage"><span class="hint">Kamera starten oder Bild wählen</span></div>
-    <div class="row">
-      <button id="camBtn" class="sec">Kamera starten</button>
-      <button id="fileBtn" class="sec">Bild/Foto wählen</button>
-      <button id="csvBtn" class="sec">Signal (CSV) einfügen</button>
-      <input type="file" id="file" accept="image/*" hidden>
-    </div>
-    <div id="csvBox" hidden>
-      <label for="csv">Rohsignal: Zahlen durch Komma/Leerzeichen/Zeilen getrennt (mV oder ADC)</label>
-      <textarea id="csv" rows="4"></textarea>
-      <label for="fs">Abtastrate (Hz)</label>
-      <input id="fs" type="number" value="250" min="25" max="2000">
-      <div class="row"><button id="csvGo">Signal darstellen</button></div>
-    </div>
-    <div class="row">
-      <button id="analyze" disabled>Jetzt analysieren</button>
-      <label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" id="live" style="width:auto"> Live (alle</label>
-      <select id="interval" style="width:auto"><option>5</option><option selected>8</option><option>15</option><option>30</option></select><span class="hint">s)</span>
-    </div>
-    <p id="status2" style="color:#f5b53d;font-size:13px;margin:8px 0 0"></p>
-    <p class="hint" id="liveHint">Live-Modus: Die Kamera wird laufend beobachtet; ein neues Bild wird nur gesendet, wenn es sich sichtbar verändert hat (spart Kosten).</p>
+  <section class="card" id="out">
+    <h2><span class="num">4</span>Ergebnis</h2>
+    <div id="result" class="empty">Noch keine Analyse.</div>
   </section>
 
-  <section class="card full" id="out">
-    <h2><span class="dot" id="dot"></span>3 · Ergebnis <span class="hint" id="status"></span></h2>
-    <div id="result" class="hint">Noch keine Analyse.</div>
-  </section>
-
-  <section class="card full">
-    <div class="row" style="margin-top:0">
-      <button class="dan" id="wipe">Alles sofort löschen</button>
-      <span class="hint" style="align-self:center">Beim Schließen/Neuladen ist ohnehin alles weg. Kein localStorage, keine Cookies, keine Uploads außer an die Gemini-API.</span>
-    </div>
-  </section>
+  <div class="foot"><button class="ghost" id="wipe">Alles sofort löschen</button>
+    <p class="hint">Es gibt keine Cookies und keinen lokalen Speicher. Beim Schließen oder Neuladen ist alles weg.</p>
+    <p class="hint" style="font-size:12px;opacity:.8">Hinweis: KI-Auswertung, keine ärztliche Beurteilung.</p></div>
 </main>
+
+<div class="bar"><div class="in">
+  <div id="msg"></div>
+  <button id="analyze" disabled>Jetzt analysieren</button>
+</div></div>
 <canvas id="work" hidden></canvas>
 
 <script>
 "use strict";
+/* ===== Einstellung =====
+   Leer lassen = jeder gibt seinen eigenen Gemini-Key ein.
+   Adresse eintragen (https://….workers.dev) = Zugang per Code über deinen Server. */
+const WORKER_URL = "";
+
 const $=id=>document.getElementById(id);
-let stream=null, imgBlobUrl=null, currentB64=null, currentMime="image/jpeg";
-let runId=0,busy=false, liveTimer=null, lastSig=null, abortCtl=null, sigInfo=null;
+let stream=null, imgs=[], shown=[], sigInfo=null, busy=false, markers=[], sel=null;
+let rec={on:false,frames:[],iv:null,t0:0};
+const MAX_SEC=20, FRAMES_SENT=6;
 
 const PROMPT=`Du bist ein erfahrener Kardiologe und EKG-Experte. Werte das übergebene EKG (Bild oder Signaldaten) systematisch aus: Bildqualität/Artefakte, Rhythmus, Frequenz, Regularität, P-Wellen, PQ, QRS-Breite und -Achse, QT/QTc, ST-Strecke, T-Wellen, Q-Zacken, Blockbilder, Hypertrophiezeichen.
-Vergleiche das Muster ausdrücklich mit dir bekannten Referenz-EKGs und Lehrbuch-/Leitlinienmustern (z. B. normaler Sinusrhythmus, Vorhofflimmern/-flattern, AV-Blöcke, Schenkelblöcke, STEMI/NSTEMI-Muster, Perikarditis, Brugada, Long-QT, WPW, Hyperkaliämie, Kammertachykardie) und nenne die ähnlichsten Muster mit Ähnlichkeit in Prozent.
-Sei ehrlich über Unsicherheit. Wenn das Bild kein EKG zeigt oder unlesbar ist, setze "ist_ekg": false bzw. niedrige Qualität. Erfinde keine Messwerte, die nicht ablesbar sind (dann null).
+Vergleiche das Muster mit dir bekannten Referenz-EKGs und Lehrbuch-/Leitlinienmustern (z. B. normaler Sinusrhythmus, Vorhofflimmern/-flattern, AV-Blöcke, Schenkelblöcke, STEMI/NSTEMI-Muster, Perikarditis, Brugada, Long-QT, WPW, Hyperkaliämie, Kammertachykardie) und nenne die ähnlichsten Muster mit Ähnlichkeit in Prozent.
+Markiere die wichtigsten sichtbaren Auffälligkeiten direkt im Bild als Rahmen ("markierungen", höchstens 6). Koordinaten: box_2d = [ymin, xmin, ymax, xmax], normalisiert auf 0 bis 1000 (0,0 = links oben im jeweiligen Bild). "bild" ist die Nummer des Bildes, in dem die Stelle liegt (bei nur einem Bild immer 1). Markiere nur, was du wirklich erkennst (z. B. ST-Hebung, unregelmäßige RR-Abstände, breite QRS, Delta-Welle, Artefakt). Gibt es nichts Auffälliges, lass die Liste leer.
+Sei ehrlich über Unsicherheit. Wenn das Bild kein EKG zeigt oder unlesbar ist, setze "ist_ekg": false. Erfinde keine Messwerte, die nicht ablesbar sind (dann null).
 Antworte ausschließlich als JSON auf Deutsch in genau diesem Format:
-{"ist_ekg":bool,"qualitaet":"gut|mittel|schlecht","rhythmus":"","frequenz_bpm":number|null,"regelmaessig":bool|null,"intervalle":{"PQ_ms":number|null,"QRS_ms":number|null,"QTc_ms":number|null,"Achse":""},"auffaelligkeiten":["..."],"aehnliche_muster":[{"name":"","aehnlichkeit_prozent":number,"begruendung":""}],"dringlichkeit":"niedrig|mittel|hoch","dringlichkeit_text":"","zusammenfassung":"","einschraenkungen":""}`;
+{"ist_ekg":bool,"qualitaet":"gut|mittel|schlecht","rhythmus":"","frequenz_bpm":number|null,"regelmaessig":bool|null,"intervalle":{"PQ_ms":number|null,"QRS_ms":number|null,"QTc_ms":number|null,"Achse":""},"auffaelligkeiten":["..."],"markierungen":[{"bild":1,"beschreibung":"","box_2d":[ymin,xmin,ymax,xmax]}],"aehnliche_muster":[{"name":"","aehnlichkeit_prozent":number,"begruendung":""}],"dringlichkeit":"niedrig|mittel|hoch","dringlichkeit_text":"","zusammenfassung":"","einschraenkungen":""}`;
 
-function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function setStatus(t,on){$("status").textContent=t||"";$("status2").textContent=t||"";$("dot").classList.toggle("on",!!on)}
+const COLORS=["#e5484d","#f08c00","#7048e8","#1c7ed6","#d6336c","#2b8a3e"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function msg(t,err){const m=$("msg");m.textContent=t||"";m.className=err?"err":""}
+function setBusy(b){
+  busy=b;const a=$("analyze");
+  a.disabled=b||rec.on||!(imgs.length||stream);
+  a.innerHTML=b?'<span class="spin"></span>Analysiere …':"Jetzt analysieren";
+}
 
-/* ---------- Quellen ---------- */
-function clearSource(){
-  if(imgBlobUrl){URL.revokeObjectURL(imgBlobUrl);imgBlobUrl=null}
-  currentB64=null;sigInfo=null;lastSig=null;
-}
-function stopCam(){
-  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
-  $("camBtn").textContent="Kamera starten";
-}
-async function toggleCam(){
-  if(stream){stopCam();stopLive();$("stage").innerHTML='<span class="hint">Kamera gestoppt</span>';return}
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}},audio:false});
-  }catch(e){setStatus("Kamera nicht verfügbar: "+e.message);return}
-  clearSource();
-  const v=document.createElement("video");v.id="vid";v.autoplay=true;v.playsInline=true;v.muted=true;v.srcObject=stream;
-  $("stage").innerHTML="";$("stage").appendChild(v);
-  $("camBtn").textContent="Kamera stoppen";$("analyze").disabled=false;
-}
-function grabFrame(){
-  const v=$("vid");if(!v||!v.videoWidth)return null;
-  const c=$("work"),max=1600,s=Math.min(1,max/Math.max(v.videoWidth,v.videoHeight));
-  c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);
-  c.getContext("2d").drawImage(v,0,0,c.width,c.height);
-  return c.toDataURL("image/jpeg",0.85).split(",")[1];
-}
-function signature(){ // winzige Graustufen-Signatur zur Änderungserkennung
-  const v=$("vid");if(!v||!v.videoWidth)return null;
-  const c=document.createElement("canvas");c.width=32;c.height=24;
-  const x=c.getContext("2d");x.drawImage(v,0,0,32,24);
-  const d=x.getImageData(0,0,32,24).data,o=[];
-  for(let i=0;i<d.length;i+=4)o.push((d[i]+d[i+1]+d[i+2])/3);
-  return o;
-}
-function changed(a,b){if(!a||!b)return true;let s=0;for(let i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);return s/a.length>6}
+/* ---------- Zugang ---------- */
+const workerMode=!!WORKER_URL.trim();
+$("codeMode").hidden=!workerMode;$("keyMode").hidden=workerMode;
 
-$("fileBtn").onclick=()=>$("file").click();
-$("file").onchange=e=>{
-  const f=e.target.files&&e.target.files[0];
-  if(!f){setStatus("Keine Datei erhalten.");return}
-  stopCam();stopLive();clearSource();
-  setStatus("Lade "+f.name+" …");
+/* ---------- Hilfen für Bilder ---------- */
+const SC=document.createElement("canvas");
+function sharpness(c){ // Laplace-Varianz auf kleinem Graubild: größer = schärfer
+  const w=320,h=Math.max(8,Math.round(c.height*w/c.width));SC.width=w;SC.height=h;
+  const g=SC.getContext("2d",{willReadFrequently:true});g.drawImage(c,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data,gr=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++)gr[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;
+  let s=0,n=0;
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,l=4*gr[i]-gr[i-1]-gr[i+1]-gr[i-w]-gr[i+w];s+=l*l;n++}
+  return s/n;
+}
+function pickBest(frames,K){ // je Zeitabschnitt das schärfste Bild
+  if(frames.length<=K)return frames.slice();
+  const out=[];
+  for(let k=0;k<K;k++){
+    const a=Math.floor(k*frames.length/K),b=Math.floor((k+1)*frames.length/K);
+    let best=frames[a];for(let i=a;i<b;i++)if(frames[i].s>best.s)best=frames[i];
+    out.push(best);
+  }
+  return out;
+}
+function setFrames(list){
+  imgs=list.map(f=>f.url.split(",")[1]);shown=list.map(f=>f.url);
+  const st=$("stage");st.classList.remove("cam");
+  if(shown.length===1){const i=document.createElement("img");i.src=shown[0];i.alt="EKG";st.innerHTML="";st.appendChild(i)}
+  else{st.innerHTML='<div class="thumbs">'+shown.map((u,k)=>`<img src="${u}" alt="Bild ${k+1}">`).join("")+'</div>'}
+}
+function showOne(url){setFrames([{url}])}
+
+/* ---------- Einzelbild ---------- */
+function loadFile(f){
+  if(!f){msg("Keine Datei erhalten.",true);return}
+  stopCam();sigInfo=null;imgs=[];shown=[];msg("Lade Bild …");
   const fr=new FileReader();
-  fr.onerror=()=>setStatus("Datei konnte nicht gelesen werden.");
+  fr.onerror=()=>msg("Datei konnte nicht gelesen werden.",true);
   fr.onload=()=>{
     const im=new Image();
     im.onload=()=>{
-      const c=$("work"),max=1600,sc=Math.min(1,max/Math.max(im.width,im.height));
+      const c=$("work"),sc=Math.min(1,1800/Math.max(im.width,im.height));
       c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
-      const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);
-      g.drawImage(im,0,0,c.width,c.height);
-      const url=c.toDataURL("image/jpeg",0.88);
-      currentB64=url.split(",")[1];
-      const p=document.createElement("img");p.src=url;
-      $("stage").innerHTML="";$("stage").appendChild(p);
-      $("analyze").disabled=false;
-      setStatus("Bild geladen – jetzt „Jetzt analysieren“ drücken.");
+      const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+      showOne(c.toDataURL("image/jpeg",0.88));setBusy(false);msg("Bild geladen. Jetzt analysieren.");
     };
-    im.onerror=()=>setStatus("Bild nicht lesbar (z. B. HEIC). Als JPG/PNG speichern oder Screenshot machen.");
+    im.onerror=()=>msg("Bild nicht lesbar (z. B. HEIC). Bitte als JPG/PNG speichern oder Screenshot machen.",true);
     im.src=fr.result;
   };
   fr.readAsDataURL(f);
-  e.target.value="";
+}
+$("shotBtn").onclick=()=>$("shot").click();
+$("fileBtn").onclick=()=>$("file").click();
+$("vidBtn").onclick=()=>$("vid2").click();
+for(const id of ["shot","file"])$(id).onchange=e=>{loadFile(e.target.files&&e.target.files[0]);e.target.value=""};
+
+/* ---------- Live-Kamera mit Aufnahme ---------- */
+function stopCam(){
+  if(rec.on)cancelRec();
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $("camBtn").textContent="🎥 Kamera starten (Aufnahme)";
+}
+async function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg("Dieser Browser erlaubt keine Kamera hier. Nutze „Video (Systemkamera)“ oder „Foto“.",true);return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(e){msg("Kamera nicht verfügbar ("+(e.name||"Fehler")+"). Erlaube die Kamera im Browser oder nutze „Video (Systemkamera)“.",true);return}
+  try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:"continuous"}]})}catch{}
+  imgs=[];shown=[];sigInfo=null;
+  const v=document.createElement("video");v.id="vid";v.setAttribute("playsinline","");v.setAttribute("autoplay","");v.muted=true;v.srcObject=stream;
+  const st=$("stage");st.innerHTML="";st.appendChild(v);
+  const ui=document.createElement("div");ui.className="camui";
+  ui.innerHTML='<span class="rt" id="rtime"></span><button class="rec" id="recBtn">● Aufnahme starten</button>';
+  st.appendChild(ui);$("recBtn").onclick=toggleRec;
+  v.play().catch(()=>{});
+  $("camBtn").textContent="Kamera stoppen";setBusy(false);
+  msg("Kamera bereit. „Aufnahme starten“ drücken und langsam am Streifen entlangfahren.");
+}
+$("camBtn").onclick=()=>{if(stream){stopCam();$("stage").innerHTML="<span>Kamera gestoppt.</span>";setBusy(false);msg("")}else startCam()};
+
+function toggleRec(){if(rec.on)stopRec();else startRec()}
+async function startRec(){
+  const v=$("vid");if(!v){msg("Bitte zuerst die Kamera starten.",true);return}
+  if(!v.videoWidth){ // Kamerabild noch nicht bereit: kurz warten
+    msg("Kamerabild wird geladen …");v.play().catch(()=>{});
+    for(let i=0;i<30&&!v.videoWidth;i++)await new Promise(ok=>setTimeout(ok,100));
+    if(!v.videoWidth){msg("Kamerabild kommt nicht an. Kamera stoppen, neu starten oder „Video (Systemkamera)“ nutzen.",true);return}
+  }
+  if(rec.on)return;
+  rec={on:true,frames:[],t0:Date.now(),iv:setInterval(tick,400)};
+  const b=$("recBtn");b.textContent="■ Stopp";b.classList.add("on");
+  msg("Aufnahme läuft … fahre langsam am EKG entlang, möglichst ruhig und gut beleuchtet.");setBusy(busy);tick();
+}
+function tick(){
+  const v=$("vid");if(!v||!v.videoWidth)return;
+  const el=(Date.now()-rec.t0)/1000;$("rtime").textContent=Math.floor(el)+" s · "+rec.frames.length+" Bilder";
+  const c=$("work"),sc=Math.min(1,1400/Math.max(v.videoWidth,v.videoHeight));
+  c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
+  c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+  rec.frames.push({url:c.toDataURL("image/jpeg",0.82),s:sharpness(c)});
+  if(el>=MAX_SEC)stopRec();
+}
+function cancelRec(){clearInterval(rec.iv);rec={on:false,frames:[],iv:null,t0:0}}
+function stopRec(){
+  clearInterval(rec.iv);const fr=rec.frames;rec={on:false,frames:[],iv:null,t0:0};
+  if(fr.length<2){msg("Aufnahme zu kurz. Bitte etwas länger aufnehmen.",true);const b=$("recBtn");if(b){b.textContent="● Aufnahme starten";b.classList.remove("on")}setBusy(false);return}
+  setFrames(pickBest(fr,FRAMES_SENT));stopCam();setBusy(false);analyze();
+}
+
+/* ---------- Video aus der Systemkamera / Datei ---------- */
+$("vid2").onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  stopCam();sigInfo=null;imgs=[];shown=[];msg("Verarbeite Video …");setBusy(true);
+  const url=URL.createObjectURL(f),v=document.createElement("video");
+  v.muted=true;v.setAttribute("playsinline","");v.preload="auto";v.src=url;
+  try{
+    await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error("Video nicht lesbar"));setTimeout(()=>no(new Error("Zeitüberschreitung")),15000)});
+    const d=isFinite(v.duration)?v.duration:0;if(!d||!v.videoWidth)throw new Error("Video ohne Länge");
+    const M=Math.min(18,Math.max(6,Math.round(d*2.5))),frames=[];
+    const c=$("work"),sc=Math.min(1,1400/Math.max(v.videoWidth,v.videoHeight));
+    c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
+    for(let i=0;i<M;i++){
+      await new Promise(ok=>{v.onseeked=ok;setTimeout(ok,3000);v.currentTime=Math.min(d-0.05,(i+0.5)/M*d)});
+      c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+      frames.push({url:c.toDataURL("image/jpeg",0.82),s:sharpness(c)});
+    }
+    setFrames(pickBest(frames,FRAMES_SENT));setBusy(false);analyze();
+  }catch(err){msg("Video konnte nicht verarbeitet werden: "+err.message,true);setBusy(false)}
+  finally{URL.revokeObjectURL(url)}
 };
 
-/* ---------- CSV-Signal: Darstellung + lokale R-Zacken-Erkennung ---------- */
+/* ---------- CSV-Signal ---------- */
 $("csvBtn").onclick=()=>{$("csvBox").hidden=!$("csvBox").hidden};
 $("csvGo").onclick=()=>{
   const fs=+$("fs").value||250;
   const y=$("csv").value.split(/[\s,;]+/).map(Number).filter(n=>isFinite(n));
-  if(y.length<fs){setStatus("Zu wenig Daten (mind. 1 s).");return}
-  stopCam();stopLive();clearSource();
-  const mean=y.reduce((a,b)=>a+b,0)/y.length;const z=y.map(v=>v-mean);
+  if(y.length<fs){msg("Zu wenig Daten (mindestens 1 Sekunde).",true);return}
+  stopCam();
+  const mean=y.reduce((a,b)=>a+b,0)/y.length,z=y.map(v=>v-mean);
   const sd=Math.sqrt(z.reduce((a,b)=>a+b*b,0)/z.length)||1;
-  // Peak-Erkennung
   const thr=sd*1.6,refr=Math.round(fs*0.25),peaks=[];
-  for(let i=1;i<z.length-1;i++){
-    if(z[i]>thr&&z[i]>=z[i-1]&&z[i]>z[i+1]&&(!peaks.length||i-peaks[peaks.length-1]>refr))peaks.push(i);
-  }
-  const rr=peaks.slice(1).map((p,i)=>(p-peaks[i])/fs);
-  const m=rr.length?rr.reduce((a,b)=>a+b,0)/rr.length:0;
+  for(let i=1;i<z.length-1;i++)if(z[i]>thr&&z[i]>=z[i-1]&&z[i]>z[i+1]&&(!peaks.length||i-peaks[peaks.length-1]>refr))peaks.push(i);
+  const rr=peaks.slice(1).map((p,i)=>(p-peaks[i])/fs),m=rr.length?rr.reduce((a,b)=>a+b,0)/rr.length:0;
   const sdnn=rr.length?Math.sqrt(rr.reduce((a,b)=>a+(b-m)*(b-m),0)/rr.length):0;
-  const bpm=m?60/m:null;
-  sigInfo={fs,n:y.length,peaks:peaks.length,bpm:bpm?Math.round(bpm):null,rrCv:m?(sdnn/m):null};
-  // Zeichnen
+  sigInfo={fs,n:y.length,peaks:peaks.length,bpm:m?Math.round(60/m):null,rrCv:m?sdnn/m:null};
   const W=1400,H=420,c=$("work");c.width=W;c.height=H;const g=c.getContext("2d");
-  g.fillStyle="#fff";g.fillRect(0,0,W,H);
-  g.strokeStyle="#f3c4c4";g.lineWidth=1;
+  g.fillStyle="#fff";g.fillRect(0,0,W,H);g.strokeStyle="#f3c4c4";g.lineWidth=1;
   for(let x=0;x<W;x+=14){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}
   for(let yy=0;yy<H;yy+=14){g.beginPath();g.moveTo(0,yy);g.lineTo(W,yy);g.stroke()}
-  const secs=Math.min(10,y.length/fs),N=Math.min(y.length,Math.round(secs*fs));
-  const mx=Math.max(...z.slice(0,N).map(Math.abs))||1;
+  const secs=Math.min(10,y.length/fs),N=Math.min(y.length,Math.round(secs*fs)),mx=Math.max(...z.slice(0,N).map(Math.abs))||1;
   g.strokeStyle="#000";g.lineWidth=1.8;g.beginPath();
   for(let i=0;i<N;i++){const px=i/N*W,py=H/2-z[i]/mx*(H*0.42);i?g.lineTo(px,py):g.moveTo(px,py)}
-  g.stroke();
-  g.fillStyle="#000";g.font="14px sans-serif";g.fillText(`Ableitung (1 Kanal) · ${secs.toFixed(1)} s · ${fs} Hz`,10,18);
-  currentB64=c.toDataURL("image/jpeg",0.92).split(",")[1];
-  const im=new Image();im.src=c.toDataURL("image/jpeg",0.92);im.style.maxWidth="100%";
-  $("stage").innerHTML="";$("stage").appendChild(im);
-  $("analyze").disabled=false;
-  setStatus(sigInfo.bpm?`Lokal: ca. ${sigInfo.bpm}/min, ${peaks.length} R-Zacken`:"");
+  g.stroke();g.fillStyle="#000";g.font="14px sans-serif";g.fillText(`1 Kanal · ${secs.toFixed(1)} s · ${fs} Hz`,10,18);
+  showOne(c.toDataURL("image/jpeg",0.92));setBusy(false);
+  msg(sigInfo.bpm?`Lokal berechnet: ca. ${sigInfo.bpm}/min, ${peaks.length} R-Zacken`:"Signal dargestellt.");
 };
 
-/* ---------- Gemini ---------- */
-async function analyze(silent){
-  if(busy)return;
-  const key=$("key").value.trim();
-  if(!key){setStatus("Bitte API-Key eingeben.");return}
-  let b64=currentB64;
-  if(stream){b64=grabFrame()}
-  if(!b64){setStatus("Keine EKG-Quelle.");return}
-  busy=true;setStatus("Analysiere …",true);
-  const myRun=++runId;
-  const ctx=$("ctx").value.trim();
-  let extra="";
-  if(sigInfo)extra=`\nZusatz (lokal berechnet aus dem Rohsignal): Abtastrate ${sigInfo.fs} Hz, ${sigInfo.n} Samples, ${sigInfo.peaks} R-Zacken erkannt, Frequenz ca. ${sigInfo.bpm??"?"}/min, RR-Variationskoeffizient ${sigInfo.rrCv!=null?sigInfo.rrCv.toFixed(2):"?"}. Einkanal-Signal, Kalibrierung unbekannt.`;
-  const body={
-    contents:[{role:"user",parts:[
-      {text:PROMPT+"\nPapier: "+$("speed").value+" (1 mm = 1 kleines Kästchen)."+(ctx?"\nKlinischer Kontext: "+ctx:"")+extra},
-      {inline_data:{mime_type:"image/jpeg",data:b64}}
-    ]}],
-    generationConfig:{temperature:0.2,responseMimeType:"application/json"}
-  };
-  try{
-    const model=encodeURIComponent($("model").value.trim()||"gemini-2.5-flash");
+/* ---------- Server / Gemini ---------- */
+function setLeft(n){if(n!=null)$("left").textContent="Verbleibende Analysen: "+n}
+async function viaWorker(path,payload){
+  const r=await fetch(WORKER_URL.replace(/\/$/,"")+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const j=await r.json().catch(()=>({error:"Ungültige Antwort (HTTP "+r.status+")"}));
+  setLeft(j.left);if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j;
+}
+$("codeBtn").onclick=async()=>{
+  const code=$("code").value.trim();if(!code){msg("Bitte Zugangscode eingeben.",true);return}
+  try{msg("Prüfe Code …");await viaWorker("/status",{code});msg("Code gültig.")}catch(e){msg("Fehler: "+e.message,true)}
+};
+async function askModel(text,list){
+  if(workerMode){
+    const code=$("code").value.trim();if(!code)throw new Error("Bitte Zugangscode eingeben.");
+    return (await viaWorker("/analyze",{code,text,images:list})).text;
+  }
+  const key=$("key").value.trim();if(!key)throw new Error("Bitte Gemini-API-Key eingeben.");
+  const model=encodeURIComponent($("model").value.trim()||"gemini-3.5-flash-lite");
+  const parts=[{text}];
+  list.forEach((b,i)=>{if(list.length>1)parts.push({text:"Bild "+(i+1)+":"});parts.push({inline_data:{mime_type:"image/jpeg",data:b}})});
+  let last;
+  for(let t=0;t<3;t++){ // bei Überlastung bis zu 3 Versuche
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
-      method:"POST",
-      headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)
+      method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+      body:JSON.stringify({contents:[{role:"user",parts}],generationConfig:{temperature:0.2,responseMimeType:"application/json"}})
     });
-    const j=await r.json();
-    if(!r.ok)throw new Error(j.error?.message||("HTTP "+r.status));
-    const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");
-    if(!txt)throw new Error("Leere Antwort (evtl. blockiert).");
-    let d;try{d=JSON.parse(txt.replace(/^```json|```$/g,""))}catch{throw new Error("Antwort nicht lesbar.")}
-    if(myRun!==runId)return;
-    render(d);
-    setStatus("Stand "+new Date().toLocaleTimeString("de-DE"));
+    const j=await r.json().catch(()=>({}));
+    if(r.ok){
+      const tx=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");
+      if(!tx)throw new Error("Leere Antwort (evtl. blockiert).");return tx;
+    }
+    last=new Error(j.error?.message||("HTTP "+r.status));
+    if(r.status!==503&&r.status!==429)throw last;
+    msg("Google ist ausgelastet. Neuer Versuch "+(t+2)+" von 3 …");
+    await new Promise(ok=>setTimeout(ok,2500*(t+1)));
+  }
+  throw last;
+}
+
+async function analyze(){
+  if(busy||rec.on)return;
+  if(stream&&!imgs.length){ // Einzelbild direkt aus der Live-Kamera
+    const v=$("vid");if(v&&v.videoWidth){
+      const c=$("work"),sc=Math.min(1,1800/Math.max(v.videoWidth,v.videoHeight));
+      c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
+      c.getContext("2d").drawImage(v,0,0,c.width,c.height);showOne(c.toDataURL("image/jpeg",0.88));stopCam();
+    }
+  }
+  if(!imgs.length){msg("Bitte zuerst ein EKG hinzufügen.",true);return}
+  setBusy(true);msg("");
+  $("result").className="";$("result").innerHTML='<div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:50%"></div>';
+  $("out").scrollIntoView({behavior:"smooth",block:"start"});
+  const n=imgs.length,ctx=$("ctx").value.trim();
+  let extra="";
+  if(n>1)extra=`\nDir liegen ${n} Fotos desselben EKG-Streifens vor, aufgenommen beim langsamen Entlangfahren (zeitliche Reihenfolge, Bild 1 bis ${n}, Abschnitte überlappen sich teilweise). Werte alles zusammen als EIN EKG aus und zähle überlappende Abschnitte nicht doppelt. Gib bei jeder Markierung die Bildnummer in "bild" an.`;
+  if(sigInfo)extra+=`\nZusatz (lokal berechnet aus dem Rohsignal): Abtastrate ${sigInfo.fs} Hz, ${sigInfo.n} Samples, ${sigInfo.peaks} R-Zacken erkannt, Frequenz ca. ${sigInfo.bpm??"?"}/min, RR-Variationskoeffizient ${sigInfo.rrCv!=null?sigInfo.rrCv.toFixed(2):"?"}. Einkanal-Signal, Kalibrierung unbekannt.`;
+  const text=PROMPT+"\nPapier: "+$("speed").value+" (1 mm = 1 kleines Kästchen)."+(ctx?"\nAngaben zur Person: "+ctx:"")+extra;
+  try{
+    const raw=await askModel(text,imgs);
+    let d;try{d=JSON.parse(raw.trim().replace(/^```(?:json)?|```$/g,""))}catch{throw new Error("Antwort nicht lesbar.")}
+    await render(d);msg("Fertig · "+new Date().toLocaleTimeString("de-DE"));
   }catch(e){
     const m=String(e.message||e);
-    if(/load failed|failed to fetch|networkerror|cloned/i.test(m))
-      setStatus("Keine Verbindung zu Google möglich. Du bist wahrscheinlich in der Vorschau der Claude-App, die Internetzugriffe blockiert. Öffne die Datei in Safari/Chrome (⋯ → Teilen → In Safari öffnen oder Datei speichern und von dort öffnen). Details: "+m);
-    else setStatus("Fehler: "+m);
-  }finally{busy=false;if(!liveTimer)$("dot").classList.remove("on");else $("dot").classList.add("on")}
+    $("result").className="empty";$("result").textContent="Analyse nicht möglich.";
+    msg(/load failed|failed to fetch|networkerror|cloned/i.test(m)?"Keine Verbindung. Läuft die Seite in der Claude-Vorschau? Öffne sie im normalen Browser. ("+m+")":"Fehler: "+m,true);
+  }finally{setBusy(false)}
 }
+$("analyze").onclick=analyze;
 
-function render(d){
-  if(d.ist_ekg===false){$("result").innerHTML='<div class="urg mittel">Kein auswertbares EKG erkannt.</div><p>'+esc(d.zusammenfassung||d.einschraenkungen)+'</p>';return}
+/* ---------- Anzeige ---------- */
+function cleanBox(b){
+  if(!Array.isArray(b)||b.length!==4||b.some(v=>!isFinite(+v)))return null;
+  let [y1,x1,y2,x2]=b.map(Number);const cl=v=>Math.max(0,Math.min(1000,v));
+  y1=cl(y1);y2=cl(y2);x1=cl(x1);x2=cl(x2);
+  if(y2<y1)[y1,y2]=[y2,y1];if(x2<x1)[x1,x2]=[x2,x1];
+  if(y2-y1<8||x2-x1<8)return null;return [y1,x1,y2,x2];
+}
+const imgCache={};
+function loadImg(u){return imgCache[u]||(imgCache[u]=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=u}))}
+async function drawAnnotated(){
+  for(const cv of document.querySelectorAll(".ann canvas")){
+    const k=+cv.dataset.k,im=await loadImg(shown[k]);
+    const W=Math.min(im.width,1400),H=Math.round(im.height*W/im.width);
+    cv.width=W;cv.height=H;const g=cv.getContext("2d");g.drawImage(im,0,0,W,H);
+    const lw=Math.max(3,W/320),fz=Math.max(14,W/42);
+    markers.forEach((m,i)=>{
+      if(m.bild!==k)return;
+      const [y1,x1,y2,x2]=m.box,x=x1/1000*W,y=y1/1000*H,w=(x2-x1)/1000*W,h=(y2-y1)/1000*H,col=COLORS[i%COLORS.length];
+      g.globalAlpha=(sel!==null&&sel!==i)?0.3:1;
+      if(sel===i){g.fillStyle=col+"33";g.fillRect(x,y,w,h)}
+      g.strokeStyle=col;g.lineWidth=sel===i?lw*1.6:lw;g.strokeRect(x,y,w,h);
+      const r=fz*0.75,cx=Math.min(Math.max(x+r,r),W-r),cy=Math.min(Math.max(y+r*0.8,r),H-r);
+      g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle=col;g.fill();
+      g.fillStyle="#fff";g.font=`700 ${fz}px system-ui,sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(String(i+1),cx,cy+1);
+      g.globalAlpha=1;
+    });
+  }
+}
+function pick(i){
+  sel=(sel===i)?null:i;
+  document.querySelectorAll(".leg li").forEach((li,k)=>li.classList.toggle("on",k===sel));
+  drawAnnotated();
+  if(sel!==null){const el=document.querySelector('.ann canvas[data-k="'+markers[sel].bild+'"]');if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"})}
+}
+window.pick=pick;
+
+async function render(d){
+  const R=$("result");R.className="";
+  if(d.ist_ekg===false){R.innerHTML='<div class="urg mittel">Kein auswertbares EKG erkannt.<small>'+esc(d.zusammenfassung||d.einschraenkungen)+'</small></div>';return}
   const iv=d.intervalle||{},u=["niedrig","mittel","hoch"].includes(d.dringlichkeit)?d.dringlichkeit:"mittel";
-  const k=(l,v,s)=>`<div class="kpi"><b>${v==null||v===""?"–":esc(v)}${v!=null&&v!==""&&s?" "+s:""}</b><span>${l}</span></div>`;
-  const list=a=>(a&&a.length)?"<ul>"+a.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"<p class='hint'>keine</p>";
-  const sim=(d.aehnliche_muster||[]).map(m=>{
-    const p=Math.max(0,Math.min(100,+m.aehnlichkeit_prozent||0));
-    return `<div class="dx"><b>${esc(m.name)}</b> · ${p}%<div class="bar"><i style="width:${p}%"></i></div><span class="hint">${esc(m.begruendung)}</span></div>`}).join("");
-  $("result").innerHTML=`
-    <div class="urg ${u}">Dringlichkeit: ${esc(u)} – ${esc(d.dringlichkeit_text||"")}</div>
-    <div class="big">
-      ${k("Rhythmus",d.rhythmus)}${k("Frequenz",d.frequenz_bpm,"/min")}
-      ${k("Regelmäßig",d.regelmaessig==null?null:(d.regelmaessig?"ja":"nein"))}
-      ${k("PQ",iv.PQ_ms,"ms")}${k("QRS",iv.QRS_ms,"ms")}${k("QTc",iv.QTc_ms,"ms")}${k("Achse",iv.Achse)}${k("Bildqualität",d.qualitaet)}
-    </div>
-    <p>${esc(d.zusammenfassung)}</p>
-    <h2 style="margin-top:14px">Auffälligkeiten</h2>${list(d.auffaelligkeiten)}
-    <h2>Ähnlichste Referenzmuster</h2>${sim||"<p class='hint'>–</p>"}
-    <details><summary>Einschränkungen</summary><p>${esc(d.einschraenkungen)}</p></details>`;
+  const k=(l,v,s,w)=>`<div class="kpi${w?" wide":""}"><b>${v==null||v===""?"–":esc(v)}${v!=null&&v!==""&&s?" "+s:""}</b><span>${l}</span></div>`;
+  const list=a=>(a&&a.length)?'<ul class="list">'+a.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":'<p class="hint">Keine.</p>';
+  const n=shown.length;
+  markers=(d.markierungen||[]).map(m=>{let b=Math.round(+m.bild);if(!(b>=1&&b<=n))b=1;return{t:m.beschreibung||"",box:cleanBox(m.box_2d),bild:b-1}}).filter(m=>m.box).slice(0,6);sel=null;
+  const frames=[...new Set(markers.map(m=>m.bild))].sort();if(!frames.length&&n)frames.push(0);
+  const sim=(d.aehnliche_muster||[]).map(m=>{const p=Math.max(0,Math.min(100,+m.aehnlichkeit_prozent||0));
+    return `<div class="dx"><div class="t"><span>${esc(m.name)}</span><span>${p}%</span></div><div class="meter"><i style="width:${p}%"></i></div><span class="hint">${esc(m.begruendung)}</span></div>`}).join("");
+  const ann=n?`<h3>Markierungen im Bild</h3><div class="anns">`+frames.map(f=>`<div class="ann"><canvas data-k="${f}"></canvas>${n>1?`<div class="cap">Bild ${f+1} von ${n}</div>`:""}</div>`).join("")+`</div>`+
+    (markers.length?'<ul class="leg">'+markers.map((m,i)=>`<li onclick="pick(${i})"><span class="dot" style="background:${COLORS[i%COLORS.length]}">${i+1}</span><span>${esc(m.t)}${n>1?`<span class="tag">Bild ${m.bild+1}</span>`:""}</span></li>`).join("")+'</ul><p class="hint">Antippen hebt die Markierung hervor. Die Rahmen sind KI-Schätzungen und können danebenliegen.</p>'
+      :'<p class="hint">Die KI hat keine einzelnen Stellen markiert.</p>'):"";
+  R.innerHTML=`<div class="urg ${u}">Dringlichkeit: ${esc(u)}<small>${esc(d.dringlichkeit_text||"")}</small></div>
+    ${ann}
+    <div class="kpis">${k("Rhythmus",d.rhythmus,null,true)}${k("Frequenz",d.frequenz_bpm,"/min")}${k("Regelmäßig",d.regelmaessig==null?null:(d.regelmaessig?"ja":"nein"))}${k("PQ",iv.PQ_ms,"ms")}${k("QRS",iv.QRS_ms,"ms")}${k("QTc",iv.QTc_ms,"ms")}${k("Achse",iv.Achse)}${k("Bildqualität",d.qualitaet)}</div>
+    <h3>Zusammenfassung</h3><p style="margin:0">${esc(d.zusammenfassung)}</p>
+    <h3>Auffälligkeiten</h3>${list(d.auffaelligkeiten)}
+    <h3>Ähnlichste Referenzmuster</h3>${sim||'<p class="hint">–</p>'}
+    <details><summary>Einschränkungen</summary><p class="hint">${esc(d.einschraenkungen)}</p></details>`;
+  await drawAnnotated();
 }
 
-/* ---------- Live ---------- */
-function stopLive(){
-  if(liveTimer){clearInterval(liveTimer);liveTimer=null}
-  runId++;
-  $("live").checked=false;$("dot").classList.remove("on");
-}
-$("live").onchange=()=>{
-  if(!$("live").checked){stopLive();return}
-  if(!stream){$("live").checked=false;setStatus("Live-Modus braucht die Kamera.");return}
-  const tick=()=>{
-    const s=signature();
-    if(busy||!changed(lastSig,s))return;
-    lastSig=s;analyze(true);
-  };
-  tick();liveTimer=setInterval(tick,(+$("interval").value)*1000);
-  $("dot").classList.add("on");
-};
-$("interval").onchange=()=>{if($("live").checked){$("live").checked=false;$("live").checked=true;$("live").onchange()}};
-
-/* ---------- Buttons / Löschen ---------- */
-$("camBtn").onclick=toggleCam;
-$("analyze").onclick=()=>analyze(false);
-function wipe(){
-  stopLive();stopCam();clearSource();
-  $("key").value="";$("ctx").value="";$("csv").value="";$("csvBox").hidden=true;
+/* ---------- Löschen ---------- */
+$("wipe").onclick=()=>{
+  stopCam();imgs=[];shown=[];sigInfo=null;markers=[];sel=null;for(const k in imgCache)delete imgCache[k];
+  for(const id of ["key","code","ctx","csv"])$(id).value="";
   const c=$("work");c.width=c.height=1;
-  $("stage").innerHTML='<span class="hint">Kamera starten oder Bild wählen</span>';
-  $("result").innerHTML="Noch keine Analyse.";$("analyze").disabled=true;setStatus("Gelöscht.");
-}
-$("wipe").onclick=wipe;
+  $("stage").innerHTML="<span>Noch kein EKG ausgewählt.</span>";
+  $("result").className="empty";$("result").textContent="Noch keine Analyse.";
+  setBusy(false);msg("Alles gelöscht.");
+};
+setBusy(false);
 </script>
 </body>
 </html>
