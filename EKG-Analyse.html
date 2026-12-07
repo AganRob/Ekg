@@ -39,6 +39,8 @@ button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line
 button:disabled{opacity:.45;cursor:not-allowed}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row>button{flex:1 1 140px}
+.chk{display:flex!important;align-items:center;gap:8px;font-weight:500!important;margin:10px 0 0!important}
+.chk input{width:auto}
 .hint{color:var(--mut);font-size:13px;margin:8px 0 0}
 .note{background:var(--warnbg);color:var(--warntx);border-radius:12px;padding:11px 13px;font-size:13.5px}
 .stage{margin-top:12px;border-radius:14px;overflow:hidden;background:var(--inp);border:1px dashed var(--line);min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut)}
@@ -112,6 +114,8 @@ ul.list li{margin:3px 0}
     <div id="keyMode" hidden>
       <label for="key">Gemini-API-Key (bleibt nur im Speicher)</label>
       <input id="key" type="password" autocomplete="off" placeholder="AIza…">
+      <label class="chk"><input type="checkbox" id="remember"> Key auf diesem Gerät merken</label>
+      <p class="hint" id="remHint"></p>
       <label for="model">Modell</label>
       <input id="model" value="gemini-3.5-flash-lite" autocomplete="off">
     </div>
@@ -198,6 +202,21 @@ function setBusy(b){
 
 /* ---------- Zugang ---------- */
 const workerMode=!!WORKER_URL.trim();
+/* Key nur auf Wunsch und nur in diesem Browser merken (localStorage, wird nie gesendet) */
+const LS="ekg_gemini_key";
+function lsGet(){try{return localStorage.getItem(LS)||""}catch{return ""}}
+function lsSet(v){try{v?localStorage.setItem(LS,v):localStorage.removeItem(LS);return true}catch{return false}}
+(function(){
+  const k=lsGet();
+  if(k){$("key").value=k;$("remember").checked=true;$("remHint").textContent="Gespeicherter Key wird verwendet (nur auf diesem Gerät)."}
+  $("remember").onchange=()=>{
+    if($("remember").checked){
+      if(!$("key").value.trim()){$("remHint").textContent="Key eintragen, er wird dann gemerkt.";return}
+      $("remHint").textContent=lsSet($("key").value.trim())?"Gemerkt – nur auf diesem Gerät.":"Speichern im Browser nicht möglich (Privatmodus?).";
+    }else{lsSet("");$("remHint").textContent="Gespeicherter Key gelöscht."}
+  };
+  $("key").addEventListener("input",()=>{if($("remember").checked)lsSet($("key").value.trim())});
+})();
 $("codeMode").hidden=!workerMode;$("keyMode").hidden=workerMode;
 
 /* ---------- Hilfen für Bilder ---------- */
@@ -486,7 +505,7 @@ async function render(d){
 /* ---------- Löschen ---------- */
 $("wipe").onclick=()=>{
   stopCam();imgs=[];shown=[];sigInfo=null;markers=[];sel=null;for(const k in imgCache)delete imgCache[k];
-  for(const id of ["key","code","ctx","csv"])$(id).value="";
+  for(const id of ["key","code","ctx","csv"])$(id).value="";lsSet("");$("remember").checked=false;$("remHint").textContent="";
   const c=$("work");c.width=c.height=1;
   $("stage").innerHTML="<span>Noch kein EKG ausgewählt.</span>";
   $("result").className="empty";$("result").textContent="Noch keine Analyse.";
