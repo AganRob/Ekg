@@ -116,6 +116,7 @@ ul.list li{margin:3px 0}
       <input id="key" type="password" autocomplete="off" placeholder="AIza…">
       <label class="chk"><input type="checkbox" id="remember"> Key auf diesem Gerät merken</label>
       <p class="hint" id="remHint"></p>
+      <div class="row"><button id="forgetKey" class="ghost">Key vergessen</button></div>
       <label for="model">Modell</label>
       <input id="model" value="gemini-3.5-flash-lite" autocomplete="off">
     </div>
@@ -161,7 +162,7 @@ ul.list li{margin:3px 0}
     <div id="result" class="empty">Noch keine Analyse.</div>
   </section>
 
-  <div class="foot"><button class="ghost" id="wipe">Alles sofort löschen</button>
+  <div class="foot"><button class="ghost" id="wipe">Bild und Ergebnis löschen</button>
     <p class="hint">Es gibt keine Cookies und keinen lokalen Speicher. Beim Schließen oder Neuladen ist alles weg.</p>
     <p class="hint" style="font-size:12px;opacity:.8">Hinweis: KI-Auswertung, keine ärztliche Beurteilung.</p></div>
 </main>
@@ -215,6 +216,7 @@ function lsSet(v){try{v?localStorage.setItem(LS,v):localStorage.removeItem(LS);r
       $("remHint").textContent=lsSet($("key").value.trim())?"Gemerkt – nur auf diesem Gerät.":"Speichern im Browser nicht möglich (Privatmodus?).";
     }else{lsSet("");$("remHint").textContent="Gespeicherter Key gelöscht."}
   };
+  $("forgetKey").onclick=()=>{$("key").value="";$("remember").checked=false;lsSet("");$("remHint").textContent="Key gelöscht."};
   $("key").addEventListener("input",()=>{if($("remember").checked)lsSet($("key").value.trim())});
 })();
 $("codeMode").hidden=!workerMode;$("keyMode").hidden=workerMode;
@@ -505,7 +507,7 @@ async function render(d){
 /* ---------- Löschen ---------- */
 $("wipe").onclick=()=>{
   stopCam();imgs=[];shown=[];sigInfo=null;markers=[];sel=null;for(const k in imgCache)delete imgCache[k];
-  for(const id of ["key","code","ctx","csv"])$(id).value="";lsSet("");$("remember").checked=false;$("remHint").textContent="";
+  for(const id of ["ctx","csv"])$(id).value="";
   const c=$("work");c.width=c.height=1;
   $("stage").innerHTML="<span>Noch kein EKG ausgewählt.</span>";
   $("result").className="empty";$("result").textContent="Noch keine Analyse.";
